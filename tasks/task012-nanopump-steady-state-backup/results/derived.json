@@ -1,0 +1,47 @@
+{
+ "net atoms in 20 ns at 15 nW": 11815.0,
+ "share of the liquid": 0.4936198857607711,
+ "condensing interface would advance (nm)": 16.076229912410874,
+ "meniscus would recede (nm)": 18.948951673159815,
+ "s.d. of positions at 15 nW (nm)": {
+  "x_evap_A": 0.336740950383006,
+  "x_cond_A": 0.2649993563549694
+ },
+ "largest s.d. over the ten rates (nm)": 0.5136695199687472,
+ "largest |last 5 ns - first 5 ns| over the ten rates (nm)": [
+  "x_evap_A_3",
+  0.7645347443625724
+ ],
+ "heat passed in 20 ns at 15 nW (eV)": 1872.45,
+ "total energy s.d. at 15 nW (eV)": 0.1495728956916122,
+ "heated wall (K)": {
+  "3": 114.8,
+  "6": 118.8,
+  "9": 123.2,
+  "12": 135.4,
+  "13": 155.2,
+  "14": 169.0,
+  "15": 180.3,
+  "16": 204.1,
+  "17": 231.7,
+  "18": 238.9
+ },
+ "correlation of meniscus depth and heated-wall temperature, 1 ns means, 20-70 ns": 0.7940453283785586,
+ "net flow at 15 nW (Ar/ns, standard error)": {
+  "rate_nW": 15,
+  "blocks": 200,
+  "bins": 3211,
+  "whole loop": [
+   -613.2834543183992,
+   17.70224886441506
+  ],
+  "liquid in the channel": [
+   -595.5272613426121,
+   76.45086877484769
+  ],
+  "vapor": [
+   -603.1434367129442,
+   9.68502114405192
+  ]
+ }
+}

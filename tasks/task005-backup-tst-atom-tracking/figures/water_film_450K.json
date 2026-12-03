@@ -1,0 +1,31 @@
+{
+ "case": "water-450K",
+ "source": "/projects/abeskok/SMUNano/ataersoy_storage/aersoy/water-MD/1D-WaterSimulations/1D-v6/4th_Batch/run_338690/siliconwater_efield.lammpstrj",
+ "frames_in_file": 501,
+ "frame": 500,
+ "timestep": 61000000,
+ "time_ps": 61000.0,
+ "window_z_A": [
+  -150.0,
+  150.0
+ ],
+ "cell_A": [
+  38.01,
+  38.01,
+  543.0
+ ],
+ "size_px": [
+  4000,
+  508
+ ],
+ "px_per_A": 13.36490397263878,
+ "cutoff_A": 3.3,
+ "min_liquid": 300,
+ "n_liquid": 3801,
+ "n_vapor": 67,
+ "n_liquid_in_window": 3801,
+ "n_vapor_in_window": 33,
+ "n_wall": 1666,
+ "n_liquid_clusters": 2,
+ "n_atoms": 13270
+}

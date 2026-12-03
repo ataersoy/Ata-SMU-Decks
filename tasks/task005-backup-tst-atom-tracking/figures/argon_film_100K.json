@@ -1,0 +1,31 @@
+{
+ "case": "argon-100K",
+ "source": "/projects/abeskok/SMUNano/ataersoy_storage/aersoy/water-MD/1D-WaterSimulations/1D-v6/1D-ArPt-cases/Batch_2/run_316015/platinumargon_nve.lammpstrj",
+ "frames_in_file": 700,
+ "frame": 699,
+ "timestep": 39000000,
+ "time_ps": 39000.0,
+ "window_z_A": [
+  -150.0,
+  150.0
+ ],
+ "cell_A": [
+  43.12,
+  43.12,
+  940.8
+ ],
+ "size_px": [
+  4000,
+  576
+ ],
+ "px_per_A": 13.358070500927644,
+ "cutoff_A": 5.1075,
+ "min_liquid": 200,
+ "n_liquid": 3561,
+ "n_vapor": 619,
+ "n_liquid_in_window": 3561,
+ "n_vapor_in_window": 136,
+ "n_wall": 2178,
+ "n_liquid_clusters": 2,
+ "n_atoms": 6358
+}

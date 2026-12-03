@@ -1,0 +1,40 @@
+78 slides; new: [(49, 'Backup slides'), (50, 'Backup: the MD system'), (67, 'Backup: HEOS and a proposed solver'), (74, 'Backup: beyond the dissertation')]
+sources missing from the merged deck: []
+differences:
+  slide 54 'Backup: Study 2': notes differ
+  slide 54 'Backup: Study 2': render differs at (np.int64(139), np.int64(550), np.int64(1463), np.int64(585))
+  slide 76 'Argon: TST matches atom tracking from 100 to 115 K': render differs at (np.int64(1070), np.int64(483), np.int64(1150), np.int64(733))
+  slide 78 'An electric field lowers α more than TST predicts': render differs at (np.int64(1028), np.int64(188), np.int64(1411), np.int64(219))
+index links:
+  MD against a continuum solver                  -> 51  MD computes what a continuum solver must be given
+  One channel, both methods (Chandra 2021)       -> 52  With the right closures, continuum follows MD
+  Why the nanopump is steady (movie)             -> 53  Steady and stationary: a self-regulating closed loop
+  HEOS: the theory                               -> 68  HEOS: every property from one function
+  HEOS: a state from T and p                     -> 69  From T and p to a liquid or vapor state
+  Real argon against the MD vapor                -> 70  This work: real argon at the MD vapor states
+  Solver: givens and unknowns                    -> 71  Proposed solver: what is given, what is solved for
+  Solver: where the resistances come from        -> 72  Proposed solver: where the resistances come from
+  Solver: the algorithm                          -> 73  Proposed solver: one equation for the vapor temperature
+  The argon and water films                      -> 75  Argon and water films behind the TST comparison
+  Argon: TST against atom tracking               -> 76  Argon: TST matches atom tracking from 100 to 115 K
+  Water: TST against atom tracking               -> 77  Water: TST follows atom tracking from 400 to 500 K
+  Water: effect of an electric field             -> 78  An electric field lowers α more than TST predicts
+  Kinetic theory: coupling heat and mass         -> 55  Coupling heat and mass in kinetic-theory models
+  Splitting the energy flux                      -> 56  Splitting the energy flux into heat and enthalpy
+  Entropy production                             -> 57  Entropy production across the control volume
+  Driving forces                                 -> 58  From entropy production to the driving forces
+  Second law, reciprocity, inverse matrix        -> 59  Second law, reciprocity and the inverse matrix
+  Chemical driving force from the profiles       -> 60  Chemical driving force from the profiles
+  Earlier MD studies: one flux set to zero       -> 61  Earlier MD studies set one flux to zero
+  Fit: interface center and width                -> 62  How the interface center and width were set
+  Fit: vapor conductivity (Chapman–Enskog)       -> 63  Vapor conductivity λ from Chapman–Enskog theory
+  Far-field convention: Xq and entropy           -> 64  Xq and entropy in the far-field convention
+  Beyond xf: what still changes                  -> 65  Beyond xf only the thermal resistance grows
+  Vapor boundary xv and its sensitivity          -> 66  The vapor boundary xv and its sensitivity
+every one of the 25 backup slides is on the index once and links back to it
+standalone backup-md-continuum: unchanged
+standalone backup-nanopump-steady: unchanged
+standalone backup-leb-geometry: unchanged
+standalone backup-chapman-enskog: unchanged
+standalone backup-heos: unchanged
+standalone backup-tst: unchanged

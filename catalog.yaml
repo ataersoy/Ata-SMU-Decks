@@ -1,0 +1,51 @@
+# Catalog of source material: one entry per file, paths relative to this folder.
+# Old decks go in reference/ (git ignores them there) with an entry here, so that their slides can be
+# searched (slide-index.tsv, made by tools/build_slide_index.py) and their movies reused
+# (deckbuild.media.from_deck). The line deckbuild needs from an entry is `path:`; the rest is for readers.
+# Keep `- id:` and `path:` on their own lines; the tools read them with a line parser.
+#
+# - id: my-talk
+#   path: reference/2026-03_Conference/My talk.pptx
+#   type: talk
+#   date: 2026-03
+#   summary: >-
+#     What the deck covers, with the slide numbers worth finding again.
+#   keywords: [a, b, c]
+
+# --- SMU rules --------------------------------------------------------------
+
+- id: rules-summary
+  path: smu-rules/SMU-defense-rules.md
+  type: rules
+  date: 2026-11-29
+  summary: >-
+    Verified SMU, Moody, Lyle and ME defense rules: no talk-length rule, public defense, at
+    least 5 faculty, forms and deadlines Dec 1-19, rubric-to-talk mapping, SMU colors and
+    PowerPoint template links.
+  keywords: [rules, deadlines, forms, rubric, branding, template links, committee]
+
+- id: rules-me-rubric
+  path: smu-rules/phd-mechanical-engineering-rubric.pdf
+  type: rules
+  date: 2016-01
+  summary: >-
+    ME PhD learning-outcomes rubric, scored 1-4 by the committee at the defense: literature
+    expertise, clear explanation, independent research directions, publishable results.
+  keywords: [rubric, SLO, committee scoring, defense evaluation]
+
+- id: rules-lyle-report
+  path: smu-rules/report-on-dissertation-thesis-form.pdf
+  type: rules
+  summary: >-
+    Lyle Report on Thesis or Dissertation and/or Final Examination form, signed by the
+    committee at the defense. Its footnote requires at least 5 faculty present.
+  keywords: [form, signatures, final examination, five faculty]
+
+- id: rules-diss-guide
+  path: smu-rules/Dissertation Guide 2026-2027 V7.pdf
+  type: rules
+  date: 2026-11
+  summary: >-
+    Moody School Dissertation and Thesis Guide 2026-27 (16 pp): graduation steps and deadlines,
+    exam report, deposit agreement, SMU Scholar upload.
+  keywords: [Moody School, deadlines, exam report, deposit agreement, SMU Scholar]
