@@ -4,12 +4,12 @@
 
 Each function takes the slide builder `s` that deck.slide() returns. Boxes are (left, top,
 width, height) in inches on a 13.33 x 7.5 in slide; text accepts **bold**, *italic*, _{sub}
-and ^{super}. decks/starter.py uses most of them once.
+and ^{super}, which do not nest. decks/starter.py uses most of them once.
 """
 
 import json
 
-from pptx.chart.data import CategoryChartData
+from pptx.chart.data import CategoryChartData, XyChartData
 from pptx.dml.color import RGBColor
 from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION, XL_MARKER_STYLE
 from pptx.enum.shapes import MSO_CONNECTOR
@@ -36,11 +36,13 @@ def cite(s, text, top=6.72, height=0.42):
 
 
 def bullets(s, items, box, size=20, color=None):
+    """Bullet points in a free text box. To fill a layout's placeholder, use s.text(idx, items)."""
     return s.textbox(items, box=box, size=size, color=color, bullets=True)
 
 
 def label(s, text, box, size=20, color=BLUE, align="left"):
-    return s.textbox(f"**{text}**", box=box, size=size, color=color, align=align)
+    """A bold heading for part of a slide."""
+    return s.textbox(text, box=box, size=size, color=color, align=align, bold=True)
 
 
 def caption(s, text, box, size=14, align="center"):
@@ -164,17 +166,23 @@ def divider(deck, title, subtitle, source, notes):
     return s
 
 
+def describe(shape, alt):
+    """Give a chart, group or other shape its alt text. Pictures and movies take theirs as `alt=`."""
+    next(shape._element.iter(qn("p:cNvPr"))).set("descr", alt)
+    return shape
+
+
 def link(shape, target):
     """Make a click on the shape jump to the target slide in the slide show."""
     shape.click_action.target_slide = target.slide
     return shape
 
 
-def line_chart(s, box, title, categories, series, x_title, y_title, axis=None, major_unit=None):
-    """A native PowerPoint line chart, editable in PowerPoint.
+def line_chart(s, box, title, categories, series, x_title, y_title, axis=None, major_unit=None, alt=None):
+    """A native line chart over a few categories (text labels at equal distances), editable in PowerPoint.
 
     `series` lists (name, values, colour). `axis` is (minimum, maximum) of the value axis.
-    Use a figure file instead for error bars, log axes or many points.
+    For numbers on the horizontal axis, use xy_chart.
     """
     data = CategoryChartData()
     data.categories = categories
@@ -214,4 +222,62 @@ def line_chart(s, box, title, categories, series, x_title, y_title, axis=None, m
         plot_series.marker.format.fill.solid()
         plot_series.marker.format.fill.fore_color.rgb = RGBColor.from_string(colour)
         plot_series.marker.format.line.color.rgb = RGBColor.from_string(colour)
+    if alt:
+        describe(frame, alt)
+    return frame
+
+
+def xy_chart(s, box, title, series, x_title, y_title, x_axis=None, y_axis=None, x_unit=None, y_unit=None, size=16, alt=None):
+    """A native chart of y against x, both numbers, editable in PowerPoint.
+
+    `series` lists (name, x values, y values, colour, style), with the style "line", "markers" or
+    "both". `x_axis` and `y_axis` are (minimum, maximum); `x_unit` and `y_unit` are the distance
+    between ticks. Titles accept the inline markup. The legend appears with two or more series.
+    For error bars, log axes or many points, place a figure file instead (deck/README.md, "Plots").
+    """
+    data = XyChartData()
+    for name, xs, ys, _, _ in series:
+        points = data.add_series(name)
+        for x, y in zip(xs, ys, strict=True):
+            points.add_data_point(x, y)
+    frame = s.slide.shapes.add_chart(XL_CHART_TYPE.XY_SCATTER_LINES, *(Inches(v) for v in box), data)
+    frame.name = f"Chart: {title or y_title}"
+    chart = frame.chart
+    chart.font.size = Pt(size)
+    for node in chart._chartSpace.iter(qn("c:axId"), qn("c:crossAx")):
+        node.set("val", node.get("val").lstrip("-"))  # python-pptx writes negative ids, which the schema forbids
+    chart.has_title = bool(title)
+    if title:
+        write_runs(chart.chart_title.text_frame.paragraphs[0], title, size=size, bold=True)
+    chart.has_legend = len(series) > 1
+    if chart.has_legend:
+        chart.legend.position = XL_LEGEND_POSITION.BOTTOM
+        chart.legend.include_in_layout = False
+    for axis, axis_title, limits, unit in ((chart.category_axis, x_title, x_axis, x_unit), (chart.value_axis, y_title, y_axis, y_unit)):
+        axis.has_title = True
+        write_runs(axis.axis_title.text_frame.paragraphs[0], axis_title, size=size)
+        if limits:
+            axis.minimum_scale, axis.maximum_scale = limits
+        if unit:
+            axis.major_unit = unit
+        axis.has_major_gridlines = True
+        axis.major_gridlines.format.line.color.rgb = RGBColor.from_string("D9D9D9")
+    for plot_series, (_, _, _, colour, style) in zip(chart.plots[0].series, series):
+        rgb = RGBColor.from_string(colour)
+        plot_series.smooth = False
+        if style == "markers":
+            plot_series.format.line.fill.background()
+        else:
+            plot_series.format.line.color.rgb = rgb
+            plot_series.format.line.width = Pt(2.5)
+        if style == "line":
+            plot_series.marker.style = XL_MARKER_STYLE.NONE
+        else:
+            plot_series.marker.style = XL_MARKER_STYLE.CIRCLE
+            plot_series.marker.size = 8
+            plot_series.marker.format.fill.solid()
+            plot_series.marker.format.fill.fore_color.rgb = rgb
+            plot_series.marker.format.line.color.rgb = rgb
+    if alt:
+        describe(frame, alt)
     return frame

@@ -1,18 +1,18 @@
 """A starting point for a new deck: eight slides that use each kind of content once.
 
-    cp decks/starter.py decks/my_talk.py      (a name with underscores; the file becomes my-talk.pptx)
-    make DECK=my_talk                         (build, render and check; from deck/)
+    cp decks/starter.py decks/my_talk.py      (from deck/; a name with underscores)
+    make DECK=my_talk                         (builds, renders and checks build/my-talk.pptx)
 
-Change the title, author and file name in build() and main(), then replace the slides. The
-wording here explains how the slides are made and is meant to be replaced. Not shown: a movie
-(s.movie(MEDIA / "clip.mp4", box=..., alt=...); see defense_parts/system.py) and a linked index
-of backup slides (defense_parts/backup.py). A long deck is easier to handle in parts, one
-module each; decks/defense.py shows how.
+Change the title and author in build(), then replace the slides and this docstring. The wording
+on the slides explains how they are made. Not shown: a movie (s.movie(MEDIA / "clip.mp4", box=...,
+alt=...); see defense_parts/system.py) and a linked index of backup slides (defense_parts/backup.py).
+A long deck is easier to handle in parts, one module each; decks/defense.py shows how.
 """
 
 import math
+from pathlib import Path
 
-from deckbuild.parts import BLUE, FIG, GREY, RED, arrow, bullets, caption, cite, divider, label, line_chart, link, panel, table
+from deckbuild.parts import BLUE, FIG, GREY, RED, arrow, bullets, caption, cite, divider, label, link, panel, table, xy_chart
 from deckbuild.paths import BUILD
 from deckbuild.slides import Deck
 
@@ -86,15 +86,18 @@ def build():
         title="A native chart stays editable in PowerPoint",
         notes="The curves are the cooling law of slide 3, evaluated for two time constants.",
     )
-    minutes = list(range(0, 31, 5))
-    line_chart(
-        s, (0.6, 1.0, 7.6, 5.4), "Cooling of a body", [str(m) for m in minutes],
-        [("τ = 5 min", [round(math.exp(-m / 5), 3) for m in minutes], BLUE), ("τ = 10 min", [round(math.exp(-m / 10), 3) for m in minutes], RED)],
-        "Time (min)", "Temperature difference, relative", axis=(0, 1), major_unit=0.2,
+    minutes = [m / 2 for m in range(61)]
+    xy_chart(
+        s, (0.6, 1.0, 7.6, 5.4), "Cooling of a body", [
+            ("τ = 5 min", minutes, [round(math.exp(-m / 5), 4) for m in minutes], BLUE, "line"),
+            ("τ = 10 min", minutes, [round(math.exp(-m / 10), 4) for m in minutes], RED, "line"),
+        ],
+        "Time *t* (min)", "(*T* − *T*_{∞}) / (*T*_{0} − *T*_{∞})", x_axis=(0, 30), y_axis=(0, 1), x_unit=5, y_unit=0.2,
+        alt="Two curves that fall from 1 toward 0 over 30 minutes; the one with the shorter time constant falls faster.",
     )
     bullets(s, [
-        "Use a native chart for a few points and plain axes",
-        "Use a figure file (PDF or PNG) for error bars, log axes or many points",
+        "Use a native chart for curves or points on plain axes",
+        "Use a figure file (PDF or PNG) for error bars, log axes or several panels",
         "Draw that figure at the size it has on the slide, so that its text stays readable",
     ], box=(8.6, 1.5, 4.2, 4.2))
 
@@ -134,7 +137,7 @@ def build():
 
 
 def main():
-    target = BUILD / "starter.pptx"
+    target = BUILD / f"{Path(__file__).stem.replace('_', '-')}.pptx"  # the name the Makefile expects
     build().save(target)
     print(f"Built {target}")
 

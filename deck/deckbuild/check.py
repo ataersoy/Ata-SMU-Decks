@@ -6,7 +6,8 @@
 2. Leftover template text: the output of slide_text.py (same folder), searched for prompts.
 3. Second opinion: openxml-audit (advisory; findings PowerPoint itself produces are set aside).
 4. Lint: shapes off the slide, small text, low-resolution or undescribed pictures and
-   movies, missing notes, titles too long for their box, overlapping shapes.
+   movies, missing notes, titles too long for their box, text too tall for a free text
+   box, markup that was not converted, overlapping shapes.
 5. Native equations: each is read back into LaTeX and compared with its source, and its
    box must leave room for Cambria Math (see equations.py).
 6. Movies: each must be H.264 MP4 with AAC or no audio, and embedded, not linked; an
@@ -30,6 +31,7 @@ from pptx.oxml.ns import qn
 
 from . import equations, media
 from .paths import PREFIX, SKILL_SCRIPTS, TEMPLATE, WORK
+from .slides import MARKUP
 
 XML_NS = {
     "mc": "http://schemas.openxmlformats.org/markup-compatibility/2006",
@@ -344,6 +346,9 @@ def check_lint(deck, report):
         if not (slide.has_notes_slide and slide.notes_slide.notes_text_frame.text.strip()):
             report.error(f"slide {number}: no speaker notes")
         _check_title_fit(number, slide, report, font_files)
+        for node in slide._element.iter(qn("a:t")):
+            if MARKUP.search(node.text or ""):
+                report.error(f"slide {number}: markup shows as plain text, probably because it was nested: {node.text[:60]!r}")
         boxes = []
         for shape in slide.shapes:
             if shape.left is None or shape.width is None:

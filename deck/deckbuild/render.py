@@ -8,6 +8,7 @@ and Georgia with Gelasio, which have the same character widths.
 """
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -31,9 +32,10 @@ def render(deck: Path, width: int = 1600, cols: int = 3) -> Path:
     shutil.copyfile(deck, local)
     pdf = work / f"{deck.stem}.pdf"
     pdf.unlink(missing_ok=True)
+    env = {"SMU_DECK_LO_PROFILE": str(WORK / "lo-profile"), **os.environ}
     run = subprocess.run(
         [str(SOFFICE), "--headless", "--convert-to", "pdf", "--outdir", str(work), str(local)],
-        capture_output=True, text=True, timeout=1000,
+        capture_output=True, text=True, timeout=1000, env=env,
     )
     if not pdf.exists():
         raise RuntimeError(f"LibreOffice produced no PDF (exit {run.returncode}):\n{run.stdout}\n{run.stderr}")

@@ -19,11 +19,11 @@ This repository holds Ahmet Ata Ersoy's slide decks on SMU's official PowerPoint
 
 ## Toolchain
 
-`bash tools/setup_env.sh` installs everything without root under `~/.local/share/smu-deck/` and is safe to rerun; `bash tools/setup_env.sh --test` checks an existing install by building, rendering and checking a small deck. The pieces are a Python 3.12 environment (`python-pptx`, PyMuPDF, and ffmpeg from `imageio-ffmpeg`), LibreOffice, the Gelasio fonts with a private fontconfig file, pandoc, and a small TeX Live if the machine has no suitable LaTeX. There is no `ffprobe`; `deckbuild/media.py` reads what `ffmpeg -i` prints.
+`bash tools/setup_env.sh` installs everything without root under `~/.local/share/smu-deck/` and is safe to rerun; `bash tools/setup_env.sh --test` checks an existing install by building, rendering and checking a small deck. The pieces are a Python 3.12 environment (`python-pptx`, PyMuPDF, matplotlib, and ffmpeg from `imageio-ffmpeg`), LibreOffice, the Gelasio fonts with a private fontconfig file, pandoc, and a small TeX Live if the machine has no suitable LaTeX. There is no `ffprobe`; `deckbuild/media.py` reads what `ffmpeg -i` prints.
 
 - Run the tools with `~/.local/share/smu-deck/venv/bin/python` from `deck/`, or through `make`.
-- Run LibreOffice only through `~/.local/share/smu-deck/bin/soffice`. It sets the private font configuration, keeps the LibreOffice profile on local disk and applies a timeout. Two renders at once cannot share the profile; give the second its own with `SMU_DECK_LO_PROFILE=<folder>`.
-- LaTeX and LibreOffice work in `/tmp/<user>-smu-deck/`.
+- Run LibreOffice only through `~/.local/share/smu-deck/bin/soffice`. It sets the private font configuration, keeps the LibreOffice profile on local disk and applies a timeout.
+- LaTeX and LibreOffice work in `/tmp/<user>-smu-deck/`. Two builds at the same time, also from two sessions, must not share it: start the second with `SMU_DECK_WORK=/tmp/<another folder> make ...`.
 - Do not install anything system-wide or into the user-wide font configuration.
 
 ## Building and checking
@@ -33,7 +33,7 @@ From `deck/`: `make DECK=<module>` builds `build/<name>.pptx` from `decks/<modul
 After every change to a deck:
 
 1. Run `make DECK=<module>`. The check must report 0 errors. Warnings about text laid over a card or a colored box are expected; look at the others.
-2. Read every changed slide's PNG in `deck/build/<name>/`. The checks cannot see overflow, crowding or an ugly layout; only the render can.
+2. Read every changed slide's PNG in `deck/build/<name>/`. The checks cannot see text that overflows a placeholder, a table or a group, nor crowding or an ugly layout; only the render can.
 3. Fix what you find and repeat.
 4. For a small change to a long deck, run `make compare DECK=<module>` and confirm that only the slides you meant to change did.
 
@@ -42,8 +42,8 @@ What the render can and cannot tell you: it comes from LibreOffice, not PowerPoi
 ## Starting a new deck
 
 1. Agree on the story before building: the audience, the length of the talk, and an outline with one message per slide. Write the outline to a task folder if the deck is more than a few slides.
-2. `cp decks/starter.py decks/<module>.py` (lowercase, underscores). Set the title and author in `build()` and the file name in `main()`.
-3. Pick layouts from `make gallery`, and parts from `deckbuild/parts.py` (table, panel, citation, chart, divider, annotated figure, link). Look at the defense deck for worked examples of each.
+2. In `deck/`, run `cp decks/starter.py decks/<module>.py` (lowercase, underscores). Set the title and author in `build()`.
+3. Pick layouts from `make gallery`, and parts from the table in `deck/README.md`. Look at the defense deck for worked examples.
 4. Build in sections of a few slides, checking and looking each time. For a long deck, use one module per section, as `decks/defense_parts/` does.
 5. Add the deck to "Handoff state" below.
 
@@ -51,15 +51,15 @@ If two decks share a slide, keep its code once, as a function that adds the slid
 
 ## Slide rules
 
-- Build on the template's layouts and fill their placeholders, so that text inherits the template's fonts (Georgia titles, Arial body), sizes and colors. Use free text boxes only for what no placeholder covers.
+- Build on the template's layouts and fill their placeholders, so that text inherits the template's fonts (Georgia titles, Arial body), sizes and colors. Use free text boxes only for what no placeholder covers, for example on "Title Only" when the content needs another split than the halves of "Two Content".
 - A content-slide title has one line at 32 pt, about 55 characters, and states the slide's message. The check fails a title that does not fit.
-- Body text is 20 pt or larger where possible and never below 18 pt; captions are never below 12 pt. Every picture has alt text and every slide has speaker notes.
+- Body text is 20 pt or larger where possible and never below 18 pt; captions are never below 12 pt. Every picture, movie and chart has alt text and every slide has speaker notes.
 - Keep clear of the SMU logo at the bottom right (bottom left on the "Left Half" layouts) and of the slide number at the bottom left.
-- **Equations are native PowerPoint equations** (the author's decision, 2026-11-30): write them in LaTeX with `equation()`, which converts them and keeps the LaTeX picture as the fallback the render shows. The check reads each one back into LaTeX and compares, and requires a box 15 % wider than the LaTeX picture, because PowerPoint's Cambria Math runs wider. If it reports a difference, first rewrite the LaTeX (`deck/README.md` lists what converts cleanly). Use a picture (`equation(..., native=False)`) only for an equation that still fails, and tell the author which one.
+- **Equations are native PowerPoint equations** (the author's decision, 2026-11-30): write them in LaTeX with `equation()`, which converts them and keeps the LaTeX picture as the fallback the render shows. The check reads each one back into LaTeX and compares, and requires a box 15 % wider than the LaTeX picture (and warns if it is not 15 % taller), because PowerPoint's Cambria Math runs larger. If it reports a difference, first rewrite the LaTeX (`deck/README.md` lists what converts cleanly). Use a picture (`equation(..., native=False)`) only for an equation that still fails, and tell the author which one.
 - **Movies are embedded H.264 MP4, played on click** (the author's decision, 2026-11-30): place them with `movie()`, which converts AVI, MOV, older MPEG-4 and animated GIF first. Never place an animated GIF as a picture. Do not build autoplay or looping; the author sets those in PowerPoint if wanted. `python -m deckbuild.media frames <file>` shows what a movie contains on a single image: look at that, not at the movie. Only the author can confirm in PowerPoint that a movie plays; say so when you add one.
 - Use the template's colors, named in `deckbuild/parts.py`: blue `354CA1`, red `CC0035`, yellow `F9C80E`, teal `59C3C3`.
 - Slide text and notes must not claim more than their source does. Numbers come from the source unchanged, and a figure or number from someone else's work is cited on the slide in short form (first author et al., journal, year).
-- A plot for a slide is drawn at the size it has on the slide, so that a font size in the plot is the font size the audience sees.
+- A plot for a slide is drawn at the size it has on the slide, so that a font size in the plot is the font size the audience sees (`deck/README.md`, "Plots").
 
 ## Edit model
 

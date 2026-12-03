@@ -13,7 +13,7 @@ converted to that by prepare(), which slides.movie() calls for you.
 In a deck script:
 
     from deckbuild import media
-    s.movie(media.from_deck("proposal25", 11), box=(...), alt="...")
+    s.movie(media.from_deck("my-talk", 11), box=(...), alt="...")
 
 ffmpeg comes from the imageio-ffmpeg package in the deck's Python environment; it has
 no ffprobe, so probe() reads what `ffmpeg -i` prints.

@@ -2,16 +2,17 @@
 
     deck = Deck()
     s = deck.slide("Two Content", title="...", notes="...")
-    s.bullets(1, ["first point", (1, "a sub-point")])
+    s.text(1, ["first point", (1, "a sub-point")])
     s.figure(path, placeholder=10, alt="...")
     s.equation(r"q = -k \\nabla T", box=(...))           # native PowerPoint equation
-    s.movie(media.from_deck("proposal25", 11), box=(...), alt="...")  # click to play
+    s.movie("clip.avi", box=(...), alt="...")            # click to play
     deck.save(path)
 
 Text goes into the layout's own placeholders, so it inherits the template's fonts,
 sizes and colours. Boxes are (left, top, width, height) in inches.
 
-Inline markup in any text: **bold**, *italic*, _{subscript}, ^{superscript}.
+Inline markup in any text: **bold**, *italic*, _{subscript}, ^{superscript}. It does not nest:
+for bold text with a subscript, write the text without ** and pass bold=True.
 """
 
 import re
@@ -77,7 +78,7 @@ def write_runs(paragraph, text, size=None, color=None, bold=None, font=None):
             run._r.get_or_add_rPr().set("baseline", baseline)
 
 
-def write_paragraphs(text_frame, items, size=None, color=None, font=None):
+def write_paragraphs(text_frame, items, size=None, color=None, font=None, bold=None):
     """items: strings, or (level, string) pairs for indented points."""
     first = True
     for item in items:
@@ -86,7 +87,7 @@ def write_paragraphs(text_frame, items, size=None, color=None, font=None):
         first = False
         if level:
             paragraph.level = level
-        write_runs(paragraph, text, size=size, color=color, font=font)
+        write_runs(paragraph, text, size=size, color=color, font=font, bold=bold)
 
 
 def add_bullet(paragraph, size):
@@ -182,14 +183,14 @@ class SlideBuilder:
 
     # -- free shapes --------------------------------------------------------
 
-    def textbox(self, items, box, size=16, color=None, align="left", anchor="top", name=None, font=None, bullets=False):
+    def textbox(self, items, box, size=16, color=None, align="left", anchor="top", name=None, font=None, bullets=False, bold=None):
         if isinstance(items, str):
             items = [items]
         shape = self.slide.shapes.add_textbox(*(Inches(v) for v in box))
         frame = shape.text_frame
         frame.word_wrap = True
         frame.vertical_anchor = {"top": MSO_ANCHOR.TOP, "middle": MSO_ANCHOR.MIDDLE, "bottom": MSO_ANCHOR.BOTTOM}[anchor]
-        write_paragraphs(frame, items, size=size, color=color, font=font)
+        write_paragraphs(frame, items, size=size, color=color, font=font, bold=bold)
         for paragraph in frame.paragraphs:
             paragraph.alignment = ALIGN[align]
             if bullets:
@@ -303,7 +304,7 @@ class SlideBuilder:
     def movie(self, source, box, alt, poster_at=0.0, align="center", valign="middle"):
         """A movie that plays when clicked in the slide show, as large as fits the box.
 
-        `source` is a movie or GIF file, for example media.from_deck("proposal25", 11).
+        `source` is a movie or GIF file, for example MEDIA / "clip.mp4" or media.from_deck("my-talk", 11).
         Anything that is not already H.264/AAC MP4 is converted first (media.prepare).
         The poster frame, shown before the movie plays and in the render, is the frame
         at `poster_at` seconds. Whether it plays can only be checked in PowerPoint.

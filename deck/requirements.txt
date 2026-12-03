@@ -8,10 +8,15 @@ defusedxml==0.7.1
 pillow==13.0.0
 openxml-audit==0.8.0
 imageio-ffmpeg==0.8.1  # ffmpeg 9.0 with libx264 and AAC, as a wheel (no ffprobe)
+matplotlib==3.11.2  # for plots; the defense deck's plots were made elsewhere
 
 # Pulled in by the packages above; pinned so that a later install is the same.
 click==8.5.1
+contourpy==1.4.0
+cycler==0.12.1
 flatbuffers==25.12.19
+fonttools==4.68.0
+kiwisolver==1.5.1
 markdown-it-py==4.3.0
 mdurl==0.1.2
 networkx==3.7
@@ -23,8 +28,11 @@ psutil==7.2.2
 pygments==2.21.0
 pymupdf-layout==2.2
 pymupdf4llm==2.2
+pyparsing==3.3.3
+python-dateutil==4.0.0
 pyyaml==6.0.4
 rich==15.0.0
 tabulate==0.10.0
 typing-extensions==4.16.0
+tzdata==2026.6
 xlsxwriter==3.3.5
