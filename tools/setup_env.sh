@@ -1,66 +1,59 @@
 #!/usr/bin/env bash
-# Install the deck toolchain into one prefix outside Lustre. Safe to rerun:
-# each component is skipped when it is already in place.
+# Install the deck toolchain into one folder. Safe to rerun: each part is skipped when it is in place.
 #
 #   bash tools/setup_env.sh          install whatever is missing, then self-test
 #   bash tools/setup_env.sh --test   self-test only
 #
-# Prefix: $DEFENSE_DECK_PREFIX, default ~/.local/share/defense-deck
+# Folder: $SMU_DECK_PREFIX, default ~/.local/share/smu-deck (about 2 GB)
 #   venv/         Python 3.12 with deck/requirements.txt (ffmpeg comes with imageio-ffmpeg)
 #   libreoffice/  LibreOffice, unpacked from The Document Foundation's .deb tarball
+#   texlive/      a small TeX Live, only if no LaTeX on this machine can typeset the equations
 #   fonts/        Gelasio (metric-compatible with Georgia) and fonts.conf
-#   bin/          soffice wrapper, pandoc
+#   bin/          soffice wrapper, pandoc, and uv if the machine has none
 # To remove the toolchain, delete that one folder.
 #
-# Needs no root. Needs uv, curl, dpkg-deb, fontconfig and outbound internet.
+# Runs on 64-bit Intel/AMD Linux, without root. Needs internet and a few system packages;
+# if one is missing, the script stops and prints the command that installs it.
 set -euo pipefail
 
-PREFIX="${DEFENSE_DECK_PREFIX:-$HOME/.local/share/defense-deck}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TEMPLATE="$ROOT/smu-rules/SMU-2025-Template.pptx"
+export SMU_DECK_PREFIX="${SMU_DECK_PREFIX:-$HOME/.local/share/smu-deck}"
+PREFIX="$SMU_DECK_PREFIX"
+PYTHON="$PREFIX/venv/bin/python"
+dl="$PREFIX/downloads"
 
-# LibreOffice: checked against the .sha256 file published next to the tarball.
-LO_VERSION="${LO_VERSION:-26.8.3}"
-LO_TARBALL="LibreOffice_${LO_VERSION}_Linux_x86-64_deb.tar.gz"
-LO_URL="https://download.documentfoundation.org/libreoffice/stable/$LO_VERSION/deb/x86_64/$LO_TARBALL"
+APT="curl ca-certificates make perl xz-utils fontconfig libx11-6 libx11-xcb1 libxext6 libxrender1 libxcb1 libcairo2 libcups2 libdbus-1-3 libglib2.0-0"
+DNF="curl ca-certificates make perl xz fontconfig libX11 libX11-xcb libXext libXrender libxcb cairo cups-libs dbus-libs glib2"
 
-# Gelasio: SIL Open Font License, from the designer's repository.
-GELASIO_BASE="https://raw.githubusercontent.com/SorkinType/Gelasio/main"
-GELASIO_FILES="Gelasio-Regular.ttf Gelasio-Italic.ttf Gelasio-Bold.ttf Gelasio-BoldItalic.ttf"
-
-# pandoc: its GitHub release publishes no checksum, so the one below is the hash of
-# the tarball as first downloaded on 2026-11-29. A mismatch stops the install.
+# Every download is pinned and checked against a hash, except TeX Live, whose installer checks its own packages.
+UV_VERSION="0.11.17"
+UV_SHA256="0017ccecaeb4d431d7f93b583ebff0c5c38e00eb734fcf13d05f72ca419125fe"
 PANDOC_VERSION="3.14"
 PANDOC_SHA256="c5f4720cdefb3f7bdc5d07202ef579feef0d1370773c873804dd8fdaa8c4f1b8"
+# LibreOffice's "stable" folder keeps only the newest releases. The archive keeps the same file
+# for good, under the full build number.
+LO_VERSION="26.8.3"
+LO_BUILD="26.8.3.1"
+LO_SHA256="e7cd3538e85818ff9dd9bb65386769fde927011242aace5a144989f4000dcabf"
+LO_URLS="https://download.documentfoundation.org/libreoffice/stable/$LO_VERSION/deb/x86_64/LibreOffice_${LO_VERSION}_Linux_x86-64_deb.tar.gz
+https://downloadarchive.documentfoundation.org/libreoffice/old/$LO_BUILD/deb/x86_64/LibreOffice_${LO_BUILD}_Linux_x86-64_deb.tar.gz"
+# What deckbuild/equations.py loads; tlmgr adds what these need.
+TEX_PACKAGES="latex-bin standalone amsmath amsfonts tools newtx xcolor xkeyval etoolbox iftex graphics oberdiek"
 
 say() { printf '\n== %s\n' "$*"; }
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 fetch() { curl -fL --retry 3 --connect-timeout 30 -sS -o "$2" "$1"; }
-lo_bin() { ls "$PREFIX"/libreoffice/opt/libreoffice*/program/soffice 2>/dev/null | head -1; }
+verify() { echo "$1  $2" | sha256sum -c --quiet - || fail "$2 is not the file this script was tested with"; }
+lo_bin() { ls "$PREFIX"/libreoffice/opt/libreoffice*/program/soffice 2>/dev/null | head -1 || true; }
+need_packages() {
+    printf '  Debian, Ubuntu:    sudo apt install %s\n  Red Hat, Rocky:    sudo dnf install %s\n' "$APT" "$DNF" >&2
+    fail "$1. Install the packages above (or ask an administrator to) and rerun."
+}
 
 self_test() {
-    say "Self-test"
-    local work
-    work="$(mktemp -d "/tmp/$USER-defense-selftest.XXXXXX")"
-    "$PREFIX/venv/bin/python" -c "import pptx, pymupdf, lxml, defusedxml, PIL; print('python-pptx', pptx.__version__, '| pymupdf', pymupdf.__version__)"
-    "$PREFIX/venv/bin/python" -c "
-import subprocess, imageio_ffmpeg
-exe = imageio_ffmpeg.get_ffmpeg_exe()
-encoders = subprocess.run([exe, '-hide_banner', '-encoders'], capture_output=True, text=True).stdout
-missing = [name for name in ('libx264', 'aac') if f' {name} ' not in encoders]
-assert not missing, f'ffmpeg lacks the encoders {missing}'
-print('ffmpeg', subprocess.run([exe, '-version'], capture_output=True, text=True).stdout.split()[2], 'with libx264 and aac')"
-    "$PREFIX/bin/soffice" --version
-    "$PREFIX/bin/pandoc" --version | head -1
-    FONTCONFIG_FILE="$PREFIX/fonts/fonts.conf" fc-match Georgia
-    FONTCONFIG_FILE="$PREFIX/fonts/fonts.conf" fc-match Arial
-    cp "$TEMPLATE" "$work/template.pptx"
-    "$PREFIX/bin/soffice" --headless --convert-to pdf --outdir "$work" "$work/template.pptx" >/dev/null
-    [ -s "$work/template.pdf" ] || { echo "FAIL: LibreOffice produced no PDF"; return 1; }
-    "$PREFIX/venv/bin/python" -c "
-import sys, pymupdf
-doc = pymupdf.open(sys.argv[1])
-print(f'template -> PDF: {doc.page_count} pages')" "$work/template.pdf"
-    echo "Self-test passed. Scratch files are in $work"
+    say "Self-test: build, render and check a small deck"
+    [ -x "$PYTHON" ] || fail "no toolchain in $PREFIX. Run: bash tools/setup_env.sh"
+    (cd "$ROOT/deck" && "$PYTHON" -m deckbuild.selftest)
 }
 
 if [ "${1:-}" = "--test" ]; then
@@ -68,42 +61,72 @@ if [ "${1:-}" = "--test" ]; then
     exit 0
 fi
 
-mkdir -p "$PREFIX/bin" "$PREFIX/fonts" "$PREFIX/downloads"
-dl="$PREFIX/downloads"
+say "This machine"
+[ "$(uname -s)-$(uname -m)" = "Linux-x86_64" ] || fail "this script supports only 64-bit Intel/AMD Linux, not $(uname -s) on $(uname -m)"
+[ -s "$ROOT/smu-rules/SMU-2025-Template.pptx" ] || fail "smu-rules/SMU-2025-Template.pptx is missing from this copy of the repository"
+missing=""
+for command in curl make perl xz tar gzip sha256sum timeout ldd fc-cache fc-match; do
+    command -v "$command" >/dev/null || missing="$missing $command"
+done
+[ -z "$missing" ] || need_packages "missing commands:$missing"
+mkdir -p "$PREFIX/bin" "$PREFIX/fonts" "$dl"
+echo "ok: the toolchain goes into $PREFIX"
 
 say "Python environment"
-if [ ! -x "$PREFIX/venv/bin/python" ]; then
-    uv venv --python 3.12 "$PREFIX/venv"
+uv="$(command -v uv || true)"
+if [ -z "$uv" ]; then
+    uv="$PREFIX/bin/uv"
+    if [ ! -x "$uv" ]; then
+        fetch "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-x86_64-unknown-linux-gnu.tar.gz" "$dl/uv.tar.gz"
+        verify "$UV_SHA256" "$dl/uv.tar.gz"
+        tar -xzf "$dl/uv.tar.gz" -C "$PREFIX/bin" --strip-components=1
+    fi
 fi
-uv pip install --quiet --python "$PREFIX/venv/bin/python" -r "$ROOT/deck/requirements.txt"
-echo "ok: $PREFIX/venv"
+export UV_PYTHON_INSTALL_DIR="$PREFIX/python" UV_LINK_MODE=copy
+[ -x "$PYTHON" ] || "$uv" venv --quiet --managed-python --python 3.12 "$PREFIX/venv"
+"$uv" pip install --quiet --python "$PYTHON" -r "$ROOT/deck/requirements.txt"
+echo "ok: $("$PYTHON" --version) in $PREFIX/venv"
 
 say "LibreOffice $LO_VERSION"
 if [ -z "$(lo_bin)" ]; then
-    if [ -e "$PREFIX/libreoffice" ] || [ -e "$dl/lo-debs" ]; then
-        echo "FAIL: $PREFIX/libreoffice or $dl/lo-debs exists but holds no soffice. Remove them by hand and rerun."
-        exit 1
+    if [ -e "$PREFIX/libreoffice" ]; then
+        fail "$PREFIX/libreoffice exists but holds no soffice. Remove it by hand and rerun."
     fi
-    fetch "$LO_URL" "$dl/$LO_TARBALL"
-    fetch "$LO_URL.sha256" "$dl/$LO_TARBALL.sha256"
-    (cd "$dl" && sha256sum -c "$LO_TARBALL.sha256")
-    mkdir -p "$dl/lo-debs" "$PREFIX/libreoffice"
-    tar -xzf "$dl/$LO_TARBALL" -C "$dl/lo-debs"
-    for deb in "$dl"/lo-debs/*/DEBS/*.deb; do
-        case "$deb" in *desktop-integration*|*debian-menus*) continue ;; esac
-        dpkg-deb -x "$deb" "$PREFIX/libreoffice"
+    tarball="$dl/libreoffice-$LO_BUILD.tar.gz"
+    for url in $LO_URLS; do
+        fetch "$url" "$tarball" && break
+        echo "not available: $url"
     done
-    echo "Unpacked. The downloaded packages in $dl can be deleted."
+    [ -s "$tarball" ] || fail "LibreOffice could not be downloaded"
+    verify "$LO_SHA256" "$tarball"
+    # Unpacked by Python, because dpkg-deb exists only on Debian-type systems. A .deb is an "ar"
+    # archive: an 8-byte signature, then members with a 60-byte header, padded to even length.
+    "$PYTHON" -I - "$tarball" "$PREFIX/libreoffice.partial" <<'PY'
+import io, sys, tarfile
+
+source, target = sys.argv[1:]
+with tarfile.open(source) as outer:
+    for member in outer:
+        if not member.name.endswith(".deb") or "desktop-integration" in member.name or "debian-menus" in member.name:
+            continue
+        deb = outer.extractfile(member).read()
+        assert deb[:8] == b"!<arch>\n", member.name
+        at = 8
+        while at < len(deb):
+            name, size = deb[at:at + 16].decode().strip().rstrip("/"), int(deb[at + 48:at + 58])
+            if name.startswith("data.tar"):
+                with tarfile.open(fileobj=io.BytesIO(deb[at + 60:at + 60 + size])) as inner:
+                    inner.extractall(target, filter="tar")
+            at += 60 + size + size % 2
+PY
+    mv "$PREFIX/libreoffice.partial" "$PREFIX/libreoffice"
 fi
-missing="$(ldd "$(dirname "$(lo_bin)")/soffice.bin" | grep 'not found' || true)"
-[ -z "$missing" ] || { echo "FAIL: LibreOffice is missing shared libraries:"; echo "$missing"; exit 1; }
+missing="$(ldd "$(dirname "$(lo_bin)")/soffice.bin" | awk '/not found/ {print $1}' | sort -u | tr '\n' ' ')"
+[ -z "$missing" ] || need_packages "LibreOffice needs these system libraries: $missing"
 echo "ok: $(lo_bin)"
 
 say "Fonts"
-for f in $GELASIO_FILES; do
-    [ -s "$PREFIX/fonts/$f" ] || fetch "$GELASIO_BASE/fonts/ttf/$f" "$PREFIX/fonts/$f"
-done
-[ -s "$PREFIX/fonts/OFL-Gelasio.txt" ] || fetch "$GELASIO_BASE/OFL.txt" "$PREFIX/fonts/OFL-Gelasio.txt"
+cp "$ROOT"/tools/fonts/* "$PREFIX/fonts/"
 cat > "$PREFIX/fonts/fonts.conf" <<EOF
 <?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
@@ -119,27 +142,68 @@ cat > "$PREFIX/fonts/fonts.conf" <<EOF
 </fontconfig>
 EOF
 FONTCONFIG_FILE="$PREFIX/fonts/fonts.conf" fc-cache -f "$PREFIX/fonts"
-echo "ok: $PREFIX/fonts"
-
-say "pandoc $PANDOC_VERSION"
-if [ ! -x "$PREFIX/bin/pandoc" ]; then
-    fetch "https://github.com/jgm/pandoc/releases/download/$PANDOC_VERSION/pandoc-$PANDOC_VERSION-linux-amd64.tar.gz" "$dl/pandoc.tar.gz"
-    echo "$PANDOC_SHA256  $dl/pandoc.tar.gz" | sha256sum -c -
-    tar -xzf "$dl/pandoc.tar.gz" -C "$dl"
-    cp "$dl/pandoc-$PANDOC_VERSION/bin/pandoc" "$PREFIX/bin/pandoc"
-fi
-echo "ok: $PREFIX/bin/pandoc"
+echo "ok: Georgia is drawn with $(FONTCONFIG_FILE="$PREFIX/fonts/fonts.conf" fc-match Georgia)"
 
 say "soffice wrapper"
 cat > "$PREFIX/bin/soffice" <<EOF
 #!/usr/bin/env bash
-# LibreOffice for the deck toolchain: private fonts, a profile on local disk, a timeout.
+# LibreOffice for the deck toolchain: private fonts, a profile on local disk, a timeout in seconds.
 export FONTCONFIG_FILE="$PREFIX/fonts/fonts.conf"
-profile="\${DEFENSE_LO_PROFILE:-/tmp/\$USER-defense-lo-profile}"
-exec timeout "\${DEFENSE_LO_TIMEOUT:-180}" "$(lo_bin)" \\
+profile="\${SMU_DECK_LO_PROFILE:-/tmp/\$(id -un)-smu-deck-lo-profile}"
+exec timeout "\${SMU_DECK_LO_TIMEOUT:-900}" "$(lo_bin)" \\
     "-env:UserInstallation=file://\$profile" --norestore "\$@"
 EOF
 chmod +x "$PREFIX/bin/soffice"
-echo "ok: $PREFIX/bin/soffice"
+echo "ok: $("$PREFIX/bin/soffice" --version)"
+
+say "pandoc $PANDOC_VERSION"
+if [ ! -x "$PREFIX/bin/pandoc" ]; then
+    fetch "https://github.com/jgm/pandoc/releases/download/$PANDOC_VERSION/pandoc-$PANDOC_VERSION-linux-amd64.tar.gz" "$dl/pandoc.tar.gz"
+    verify "$PANDOC_SHA256" "$dl/pandoc.tar.gz"
+    tar -xzf "$dl/pandoc.tar.gz" -C "$PREFIX/bin" --strip-components=2 "pandoc-$PANDOC_VERSION/bin/pandoc"
+fi
+echo "ok: $PREFIX/bin/pandoc"
+
+say "LaTeX for the equations"
+# Prints where pdflatex was found if it can typeset an equation with the preamble the deck uses.
+tex_works() {
+    (cd "$ROOT/deck" && "$PYTHON" -m deckbuild.selftest --latex)
+}
+if found="$(tex_works 2>/dev/null)"; then
+    echo "ok: $found"
+else
+    echo "No LaTeX here can typeset the equations. Installing a small TeX Live (a few minutes)."
+    if [ ! -x "$PREFIX/texlive/bin/x86_64-linux/tlmgr" ]; then
+        # mirror.ctan.org redirects to a nearby mirror; stay on that one, because mirrors differ by some hours.
+        installer="$(curl -fsSL --retry 3 -o "$dl/install-tl.tar.gz" -w '%{url_effective}' https://mirror.ctan.org/systems/texlive/tlnet/install-tl-unx.tar.gz)"
+        mirror="${installer%/install-tl-unx.tar.gz}"
+        rm -rf "$dl/install-tl"
+        mkdir "$dl/install-tl"
+        tar -xzf "$dl/install-tl.tar.gz" -C "$dl/install-tl" --strip-components=1
+        cat > "$dl/texlive.profile" <<EOF
+selected_scheme scheme-infraonly
+TEXDIR $PREFIX/texlive
+TEXMFLOCAL $PREFIX/texlive/texmf-local
+TEXMFSYSCONFIG $PREFIX/texlive/texmf-config
+TEXMFSYSVAR $PREFIX/texlive/texmf-var
+TEXMFCONFIG $PREFIX/texlive/texmf-config
+TEXMFVAR $PREFIX/texlive/texmf-var
+TEXMFHOME $PREFIX/texlive/texmf-home
+binary_x86_64-linux 1
+instopt_adjustpath 0
+instopt_portable 1
+tlpdbopt_install_docfiles 0
+tlpdbopt_install_srcfiles 0
+EOF
+        perl "$dl/install-tl/install-tl" --profile "$dl/texlive.profile" --repository "$mirror" >"$dl/texlive.log" 2>&1 \
+            || fail "TeX Live did not install; see $dl/texlive.log"
+    fi
+    # shellcheck disable=SC2086
+    "$PREFIX/texlive/bin/x86_64-linux/tlmgr" install $TEX_PACKAGES >>"$dl/texlive.log" 2>&1 \
+        || fail "a LaTeX package did not install; see $dl/texlive.log"
+    tex_works || fail "LaTeX is installed but cannot typeset an equation (message above)"
+fi
 
 self_test
+echo
+echo "Done. Downloads in $dl can be deleted."

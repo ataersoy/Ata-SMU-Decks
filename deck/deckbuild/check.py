@@ -1,9 +1,9 @@
 """Check a built deck. Exit code 0 means no errors; warnings do not fail the check.
 
-    python -m deckbuild.check build/test-run.pptx
+    python -m deckbuild.check build/defense.pptx
 
-1. File structure: the pptx skill's validate.py, baselined against the template.
-2. Leftover template text: the skill's slide_text.py output, searched for prompts.
+1. File structure: validate.py from tools/pptx-skill, baselined against the template.
+2. Leftover template text: the output of slide_text.py (same folder), searched for prompts.
 3. Second opinion: openxml-audit (advisory; findings PowerPoint itself produces are set aside).
 4. Lint: shapes off the slide, small text, low-resolution or undescribed pictures and
    movies, missing notes, titles too long for their box, overlapping shapes.
@@ -29,7 +29,7 @@ from pptx.enum.shapes import MSO_SHAPE_TYPE, PP_PLACEHOLDER
 from pptx.oxml.ns import qn
 
 from . import equations, media
-from .paths import PREFIX, TEMPLATE, WORK, skill_scripts
+from .paths import PREFIX, SKILL_SCRIPTS, TEMPLATE, WORK
 
 XML_NS = {
     "mc": "http://schemas.openxmlformats.org/markup-compatibility/2006",
@@ -70,7 +70,7 @@ def run(command, timeout=300):
 
 def check_structure(deck, report):
     print("File structure (validate.py --original template)")
-    result = run([PYTHON, skill_scripts() / "office" / "validate.py", deck, "--original", TEMPLATE])
+    result = run([PYTHON, SKILL_SCRIPTS / "office" / "validate.py", deck, "--original", TEMPLATE])
     if result.returncode == 0:
         report.ok(result.stdout.strip().splitlines()[-1] if result.stdout.strip() else "passed")
     else:
@@ -79,7 +79,7 @@ def check_structure(deck, report):
 
 def check_leftovers(deck, report):
     print("Leftover template text")
-    result = run([PYTHON, skill_scripts() / "slide_text.py", deck])
+    result = run([PYTHON, SKILL_SCRIPTS / "slide_text.py", deck])
     if result.returncode != 0:
         report.error("slide_text.py failed: " + result.stderr.strip()[-400:])
         return
@@ -98,8 +98,8 @@ def check_audit(deck, report):
     except (json.JSONDecodeError, IndexError, KeyError):
         report.warn("openxml-audit gave no readable output")
         return
-    # PowerPoint itself writes <a:rPr> inside <m:r> for its native equations (see the
-    # 88 equations in talks/2026-03_ASTFE2026); the validator's schema does not allow it.
+    # PowerPoint itself writes <a:rPr> inside <m:r> for its native equations (seen in all 88
+    # equations of a deck made in PowerPoint); the validator's schema does not allow it.
     known = [f for f in findings if f.get("node") == "rPr" and "/oMath" in f.get("path", "")]
     rest = [f for f in findings if f not in known]
     if known:
@@ -402,16 +402,19 @@ def check_lint(deck, report):
     report.ok(f"{len(layouts)} slides; layouts: " + "; ".join(f"{i}: {name}" for i, name in enumerate(layouts, start=1)))
 
 
+def run_checks(deck: Path) -> Report:
+    report = Report()
+    for check in (check_structure, check_leftovers, check_audit, check_lint, check_equations, check_media):
+        check(deck, report)
+    print(f"\nDeck size {deck.stat().st_size / 1e6:.1f} MB")
+    print(f"{len(report.errors)} error(s), {len(report.warnings)} warning(s)")
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("deck", type=Path)
-    args = parser.parse_args()
-    report = Report()
-    for check in (check_structure, check_leftovers, check_audit, check_lint, check_equations, check_media):
-        check(args.deck, report)
-    print(f"\nDeck size {args.deck.stat().st_size / 1e6:.1f} MB")
-    print(f"{len(report.errors)} error(s), {len(report.warnings)} warning(s)")
-    return 1 if report.errors else 0
+    return 1 if run_checks(parser.parse_args().deck).errors else 0
 
 
 if __name__ == "__main__":

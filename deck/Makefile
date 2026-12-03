@@ -7,12 +7,12 @@
 #   make gallery    render every layout of the SMU template
 #   make snapshot   keep the current build as build/snapshots/$(NAME)_vNN.pptx
 #
-# Toolchain: bash ../tools/setup_env.sh  (installs into ~/.local/share/defense-deck)
+# Toolchain: bash ../tools/setup_env.sh  (installs into ~/.local/share/smu-deck)
 
-DECK   ?= test_run
+DECK   ?= starter
 NAME   := $(subst _,-,$(DECK))
-PREFIX ?= $(HOME)/.local/share/defense-deck
-PYTHON := $(PREFIX)/venv/bin/python
+SMU_DECK_PREFIX ?= $(HOME)/.local/share/smu-deck
+PYTHON := $(SMU_DECK_PREFIX)/venv/bin/python
 PPTX   := build/$(NAME).pptx
 
 .PHONY: all build render check gallery snapshot

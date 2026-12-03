@@ -26,7 +26,7 @@ import pymupdf
 from lxml import etree
 from PIL import Image, ImageChops
 
-from .paths import CACHE, PANDOC, TEXBIN, WORK
+from .paths import CACHE, PANDOC, WORK, texbin
 
 PNG_DPI = 600
 BASE_PT = 10.0  # font size of the standalone document
@@ -35,10 +35,10 @@ SLACK = 1.15  # Cambria Math in PowerPoint runs up to about 15 % wider than the 
 MATCH_OVERLAP = 0.85  # round trip: share of ink the two pictures have in common
 MATCH_WIDTH = 0.05  # round trip: largest relative difference in width
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
-STYLE = re.compile(r"\\(?:mathrm|textrm|text|operatorname|mathit|mathnormal|mathup)\s*\{([^{}]*)\}")
+STYLE = re.compile(r"\\(?:mathrm|textrm|text|operatorname|mathit|mathnormal|mathup)\s*\{((?:[^{}]|\{[^{}]*\})*)\}")
 # Symbol count: what pandoc may write differently without changing the equation.
 EQUIVALENT = {
-    r"\lvert": "|", r"\rvert": "|", r"\vert": "|", r"\lbrack": "[", r"\rbrack": "]",
+    r"\lvert": "|", r"\rvert": "|", r"\vert": "|", r"\lVert": r"\|", r"\rVert": r"\|", r"\lbrack": "[", r"\rbrack": "]",
     r"\lbrace": r"\{", r"\rbrace": r"\}", r"\to": r"\rightarrow", r"\le": r"\leq", r"\ge": r"\geq",
     r"\ne": r"\neq", r"\dots": r"\ldots", r"\prime": "'",
 }
@@ -69,7 +69,7 @@ def latex_picture(tex: str, color: str = "000000"):
         work = WORK / "equations" / key
         work.mkdir(parents=True, exist_ok=True)
         (work / "eq.tex").write_text(source, encoding="utf-8")
-        env = dict(os.environ, PATH=f"{TEXBIN}:{os.environ['PATH']}")
+        env = dict(os.environ, PATH=f"{texbin()}:{os.environ['PATH']}")
         run = subprocess.run(
             ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "eq.tex"],
             cwd=work, env=env, capture_output=True, text=True, timeout=120,
@@ -139,13 +139,14 @@ def omml_to_latex(math_para) -> str:
         for name, data in parts.items():
             z.writestr(name, data)
     result = subprocess.run([str(PANDOC), "eq.docx", "-t", "latex"], cwd=work, capture_output=True, text=True, check=True, timeout=120)
-    return re.sub(r"^\\\[|\\\]$", "", result.stdout.strip()).strip()
+    back = re.sub(r"^\\\[|\\\]$", "", result.stdout.strip())
+    return back.removesuffix("\\ ").strip()  # pandoc ends cases with "\ ", which strip() would cut to "\"
 
 
 def plain(tex: str) -> str:
     """The LaTeX with \\mathrm{...}, \\text{...} and similar unwrapped."""
     while True:
-        unwrapped = STYLE.sub(r"\1", tex)
+        unwrapped = STYLE.sub(r" \1", tex)  # the space keeps \quad\text{for} from becoming \quadfor
         if unwrapped == tex:
             return tex
         tex = unwrapped

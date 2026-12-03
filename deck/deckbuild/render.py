@@ -1,8 +1,8 @@
 """Render a deck with LibreOffice: PDF, one PNG per slide, and a contact sheet.
 
-    python -m deckbuild.render build/test-run.pptx [--width 1600] [--cols 3]
+    python -m deckbuild.render build/defense.pptx [--width 1600] [--cols 3]
 
-Output goes next to the deck: build/test-run.pdf and build/test-run/.
+Output goes next to the deck: build/defense.pdf and build/defense/.
 The render is LibreOffice's, not PowerPoint's. Arial is drawn with Liberation Sans
 and Georgia with Gelasio, which have the same character widths.
 """
@@ -33,7 +33,7 @@ def render(deck: Path, width: int = 1600, cols: int = 3) -> Path:
     pdf.unlink(missing_ok=True)
     run = subprocess.run(
         [str(SOFFICE), "--headless", "--convert-to", "pdf", "--outdir", str(work), str(local)],
-        capture_output=True, text=True, timeout=400,
+        capture_output=True, text=True, timeout=1000,
     )
     if not pdf.exists():
         raise RuntimeError(f"LibreOffice produced no PDF (exit {run.returncode}):\n{run.stdout}\n{run.stderr}")

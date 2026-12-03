@@ -1,25 +1,19 @@
-# Source material: large binaries that stay on disk and out of git.
-/talks/
-/proposal/
-/posters/
-/reference/
-/.tmp/
-/smu-rules/*.pptx
+# Old decks used as source material: large files that stay on disk and out of git.
+/reference/*
+!/reference/README.md
 
-# Deck build products and handed-off decks (each about 41 MB), and movies.
+# Deck build products and handed-off decks (a deck is at least 41 MB; GitHub refuses files over 100 MB).
 /deck/build/
 /deck/final/*.pptx
-/deck/assets/media/
 
-# Movie renders: the continuation run's output, rendered frames, stills and job logs.
-/movies/continuation/run/
-/movies/frames/
-/movies/stills/
-/movies/jobs/logs/
+# PowerPoint copies inside task folders.
+/tasks/*/**/*.pptx
+
+# PowerPoint and LibreOffice lock files
+~$*
+.~lock.*
 
 __pycache__/
 *.pyc
 .vscode/
-
-# Baseline deck copies inside task folders (about 94 MB each).
-/tasks/*/**/*.pptx
+.claude/settings.local.json
