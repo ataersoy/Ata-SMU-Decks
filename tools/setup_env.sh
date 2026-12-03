@@ -23,7 +23,7 @@ PYTHON="$PREFIX/venv/bin/python"
 dl="$PREFIX/downloads"
 
 APT="curl ca-certificates make perl xz-utils fontconfig libx11-6 libx11-xcb1 libxext6 libxrender1 libxcb1 libcairo2 libcups2 libdbus-1-3 libglib2.0-0"
-DNF="curl ca-certificates make perl xz fontconfig libX11 libX11-xcb libXext libXrender libxcb cairo cups-libs dbus-libs glib2"
+DNF="ca-certificates make perl xz fontconfig libX11 libX11-xcb libXext libXrender libxcb cairo cups-libs dbus-libs glib2"
 
 # Every download is pinned and checked against a hash, except TeX Live, whose installer checks its own packages.
 UV_VERSION="0.11.17"

@@ -7,12 +7,7 @@ The equilibrium state and interface boundaries slide (Chapter 2) sits just befor
 slide, whose boundaries it defines (author's request, 2026-12-01).
 """
 
-from pptx.chart.data import CategoryChartData
-from pptx.dml.color import RGBColor
-from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION, XL_MARKER_STYLE
-from pptx.util import Inches, Pt
-
-from .common import BLUE, FIG, GREY, INK, RED, bullets, caption, cite, divider, label, table
+from .common import BLUE, FIG, GREY, INK, RED, bullets, caption, cite, divider, label, line_chart, table
 from .background import accommodation_coefficients
 from .part_a import HKS_NET
 
@@ -48,45 +43,7 @@ J_OUT_AT = [1600.8, 1634.1, 1685.5, 1801.2, 1690.9, 1781.6, 1730.7]
 
 
 def flow_chart(s, box, title, series, axis=None, major_unit=None):
-    data = CategoryChartData()
-    data.categories = RATES
-    for name, values, _ in series:
-        data.add_series(name, values)
-    frame = s.slide.shapes.add_chart(XL_CHART_TYPE.LINE_MARKERS, *(Inches(v) for v in box), data)
-    frame.name = f"Chart: {title}"
-    chart = frame.chart
-    chart.has_title = True
-    chart.chart_title.text_frame.text = title
-    chart.chart_title.text_frame.paragraphs[0].runs[0].font.size = Pt(16)
-    chart.chart_title.text_frame.paragraphs[0].runs[0].font.bold = True
-    chart.has_legend = True
-    chart.legend.position = XL_LEGEND_POSITION.BOTTOM
-    chart.legend.include_in_layout = False
-    chart.legend.font.size = Pt(14)
-    chart.category_axis.tick_labels.font.size = Pt(14)
-    chart.category_axis.has_title = True
-    chart.category_axis.axis_title.text_frame.text = "H/C rate (nW)"
-    chart.category_axis.axis_title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
-    chart.value_axis.tick_labels.font.size = Pt(14)
-    chart.value_axis.has_title = True
-    chart.value_axis.axis_title.text_frame.text = "Flow rate (Ar/ns)"
-    chart.value_axis.axis_title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
-    if axis:
-        chart.value_axis.minimum_scale, chart.value_axis.maximum_scale = axis
-    if major_unit:
-        chart.value_axis.major_unit = major_unit
-    chart.value_axis.has_major_gridlines = True
-    chart.value_axis.major_gridlines.format.line.color.rgb = RGBColor.from_string("D9D9D9")
-    for plot_series, (_, _, colour) in zip(chart.plots[0].series, series):
-        plot_series.smooth = False
-        plot_series.format.line.color.rgb = RGBColor.from_string(colour)
-        plot_series.format.line.width = Pt(2)
-        plot_series.marker.style = XL_MARKER_STYLE.CIRCLE
-        plot_series.marker.size = 7
-        plot_series.marker.format.fill.solid()
-        plot_series.marker.format.fill.fore_color.rgb = RGBColor.from_string(colour)
-        plot_series.marker.format.line.color.rgb = RGBColor.from_string(colour)
-    return frame
+    return line_chart(s, box, title, RATES, series, "H/C rate (nW)", "Flow rate (Ar/ns)", axis, major_unit)
 
 
 def add(deck):

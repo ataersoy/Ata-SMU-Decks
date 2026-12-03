@@ -6,8 +6,8 @@ Columns (tab-separated): id, slide, title, snippet
   title   - text of the slide's title placeholder (blank if the slide has none)
   snippet - first SNIPPET_CHARS characters of all text on the slide
 
-Run from the workspace root:  python3 -I tools/build_slide_index.py
-Standard library only. Reads catalog.yaml with a line parser, so keep
+Run from the repository root:  python3 -I tools/build_slide_index.py
+Warns about decks in reference/ that have no catalog entry. Standard library only. Reads catalog.yaml with a line parser, so keep
 "- id:" and "path:" on their own lines there.
 """
 
@@ -92,7 +92,7 @@ def main():
             rows.append("\t".join([deck_id, str(num), title.replace("\t", " "), snippet.replace("\t", " ")]))
             n += 1
         print(f"{deck_id:22s} {n:3d} slides")
-    for p in sorted(ROOT.rglob("*.pptx")):
+    for p in sorted((ROOT / "reference").rglob("*.pptx")):
         if p.resolve() not in catalogued and not p.name.startswith("~$"):
             warnings.append(f"not in catalog: {p.relative_to(ROOT)}")
 

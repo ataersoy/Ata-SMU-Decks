@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make:*)",
+      "Bash(bash tools/setup_env.sh:*)"
+    ],
+    "deny": [
+      "Edit(/smu-rules/**)"
+    ]
+  }
+}

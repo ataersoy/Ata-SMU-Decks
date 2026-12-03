@@ -6,6 +6,7 @@
 #   make check      file validation and lint (exit code 1 on errors)
 #   make gallery    render every layout of the SMU template
 #   make snapshot   keep the current build as build/snapshots/$(NAME)_vNN.pptx
+#   make compare    what changed since the last snapshot (OLD=file.pptx: since that file)
 #
 # Toolchain: bash ../tools/setup_env.sh  (installs into ~/.local/share/smu-deck)
 
@@ -15,7 +16,7 @@ SMU_DECK_PREFIX ?= $(HOME)/.local/share/smu-deck
 PYTHON := $(SMU_DECK_PREFIX)/venv/bin/python
 PPTX   := build/$(NAME).pptx
 
-.PHONY: all build render check gallery snapshot
+.PHONY: all build render check gallery snapshot compare
 
 all: build render check
 
@@ -38,3 +39,9 @@ snapshot:
 	cp $(PPTX) build/snapshots/$(NAME)_v$$v.pptx; \
 	cp build/$(NAME).pdf build/snapshots/$(NAME)_v$$v.pdf; \
 	echo "Saved build/snapshots/$(NAME)_v$$v.pptx and .pdf"
+
+OLD ?= $(lastword $(sort $(wildcard build/snapshots/$(NAME)_v*.pptx)))
+compare:
+	@test -n "$(OLD)" || { echo "No snapshot of $(NAME) yet; run make snapshot, or give OLD=file.pptx"; exit 1; }
+	@echo "Compared with $(OLD):"
+	@$(PYTHON) -m deckbuild.compare "$(OLD)" $(PPTX) || true

@@ -99,7 +99,7 @@ The backup slides by topic, for the question period. In the slide show, click a 
 
     def entry(text):
         """List the slide that was added last on the index, under the current section."""
-        sections[-1][1].append((text, deck._builders[-1]))
+        sections[-1][1].append((text, deck.slides[-1]))
 
     section("The MD system")
     _md_system(deck, entry)

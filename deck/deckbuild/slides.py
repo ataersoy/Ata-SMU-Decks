@@ -107,7 +107,7 @@ class Deck:
         self.width = self.prs.slide_width / 914400
         self.height = self.prs.slide_height / 914400
         self.layouts = {layout.name: layout for layout in self.prs.slide_layouts}
-        self._builders = []
+        self.slides = []
         self.prs.core_properties.title = title
         self.prs.core_properties.author = author
 
@@ -126,11 +126,11 @@ class Deck:
             builder.title(title)
         if notes:
             slide.notes_slide.notes_text_frame.text = notes.strip()
-        self._builders.append(builder)
+        self.slides.append(builder)
         return builder
 
     def save(self, path: Path):
-        for builder in self._builders:
+        for builder in self.slides:
             builder.finish()
         path.parent.mkdir(parents=True, exist_ok=True)
         self.prs.save(str(path))
