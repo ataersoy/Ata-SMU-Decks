@@ -22,8 +22,8 @@ PREFIX="$SMU_DECK_PREFIX"
 PYTHON="$PREFIX/venv/bin/python"
 dl="$PREFIX/downloads"
 
-APT="curl ca-certificates make perl xz-utils fontconfig libx11-6 libx11-xcb1 libxext6 libxrender1 libxcb1 libcairo2 libcups2 libdbus-1-3 libglib2.0-0 libnss3"
-DNF="ca-certificates make perl xz fontconfig libX11 libX11-xcb libXext libXrender libxcb cairo cups-libs dbus-libs glib2 nss"
+APT="curl ca-certificates make perl xz-utils fontconfig libx11-6 libx11-xcb1 libxext6 libxrender1 libxinerama1 libxcb1 libcairo2 libcups2 libdbus-1-3 libglib2.0-0 libnss3"
+DNF="ca-certificates make perl xz fontconfig libX11 libX11-xcb libXext libXrender libXinerama libxcb cairo cups-libs dbus-libs glib2 nss"
 
 # Every download is pinned and checked against a hash, except TeX Live, whose installer checks its own packages.
 UV_VERSION="0.11.17"
@@ -38,7 +38,10 @@ LO_SHA256="e7cd3538e85818ff9dd9bb65386769fde927011242aace5a144989f4000dcabf"
 LO_URLS="https://download.documentfoundation.org/libreoffice/stable/$LO_VERSION/deb/x86_64/LibreOffice_${LO_VERSION}_Linux_x86-64_deb.tar.gz
 https://downloadarchive.documentfoundation.org/libreoffice/old/$LO_BUILD/deb/x86_64/LibreOffice_${LO_BUILD}_Linux_x86-64_deb.tar.gz"
 # What deckbuild/equations.py loads; tlmgr adds what these need.
-TEX_PACKAGES="latex-bin standalone amsmath amsfonts tools newtx xcolor xkeyval etoolbox iftex graphics oberdiek"
+TEX_PACKAGES="latex-bin standalone amsmath amsfonts tools newtx xcolor xkeyval etoolbox iftex graphics oberdiek
+    xpatch fontaxes xstring carlisle kastrup l3packages"
+# The first address redirects to a nearby mirror, which is sometimes out of order; then the fixed ones are tried.
+TEX_MIRRORS="https://mirror.ctan.org https://mirrors.ibiblio.org/pub/mirrors/CTAN https://mirrors.mit.edu/CTAN"
 
 say() { printf '\n== %s\n' "$*"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
@@ -121,7 +124,7 @@ with tarfile.open(source) as outer:
 PY
     mv "$PREFIX/libreoffice.partial" "$PREFIX/libreoffice"
 fi
-missing="$(ldd "$(dirname "$(lo_bin)")/soffice.bin" | awk '/not found/ {print $1}' | sort -u | tr '\n' ' ')"
+missing="$(cd "$(dirname "$(lo_bin)")" && ldd soffice.bin oosplash | awk '/not found/ {print $1}' | sort -u | tr '\n' ' ')"
 [ -z "$missing" ] || need_packages "LibreOffice needs these system libraries: $missing"
 echo "ok: $(lo_bin)"
 
@@ -154,7 +157,8 @@ exec timeout "\${SMU_DECK_LO_TIMEOUT:-900}" "$(lo_bin)" \\
     "-env:UserInstallation=file://\$profile" --norestore "\$@"
 EOF
 chmod +x "$PREFIX/bin/soffice"
-echo "ok: $("$PREFIX/bin/soffice" --version)"
+version="$("$PREFIX/bin/soffice" --version)" || fail "LibreOffice does not start (message above)"
+echo "ok: $version"
 
 say "pandoc $PANDOC_VERSION"
 if [ ! -x "$PREFIX/bin/pandoc" ]; then
@@ -174,8 +178,15 @@ if found="$(tex_works 2>/dev/null)"; then
 else
     echo "No LaTeX here can typeset the equations. Installing a small TeX Live (a few minutes)."
     if [ ! -x "$PREFIX/texlive/bin/x86_64-linux/tlmgr" ]; then
-        # mirror.ctan.org redirects to a nearby mirror; stay on that one, because mirrors differ by some hours.
-        installer="$(curl -fsSL --retry 3 -o "$dl/install-tl.tar.gz" -w '%{url_effective}' https://mirror.ctan.org/systems/texlive/tlnet/install-tl-unx.tar.gz)"
+        # Stay on the mirror that served the installer, because mirrors differ by some hours.
+        installer=""
+        for mirror in $TEX_MIRRORS; do
+            installer="$(curl -fsSL --retry 3 --connect-timeout 30 -o "$dl/install-tl.tar.gz" -w '%{url_effective}' \
+                "$mirror/systems/texlive/tlnet/install-tl-unx.tar.gz")" && break
+            echo "not available: $mirror"
+            installer=""
+        done
+        [ -n "$installer" ] || fail "TeX Live could not be downloaded"
         mirror="${installer%/install-tl-unx.tar.gz}"
         rm -rf "$dl/install-tl"
         mkdir "$dl/install-tl"
